@@ -1,15 +1,15 @@
 # Spec: Safe Discount Codes
 
 ## Goal
-Make discount codes safe before the sale by preventing duplicate use per order, honoring the full last expiration day, and keeping order totals at or above 0 IQD.
+Make discount codes safe before the sale by preventing duplicate use per order, honoring the full last expiration day using Iraq time (Asia/Baghdad, UTC+3), and keeping order totals at or above 0 IQD.
 
 ## Context
-Dukkan orders use whole IQD integers. Currently, the app allows repeating a discount code, can let totals drop below 0, and can expire codes before the end of their final valid day.
+Dukkan orders use whole IQD integers. Currently, the app allows repeating a discount code, can let totals drop below 0, and can expire codes before the end of their final valid day (Asia/Baghdad, UTC+3).
 
 ## Behaviour
 - A discount code can be applied at most once per order (no duplicate stacking on the same order).
 - Final order totals floor at `0` IQD and never return a negative number.
-- Expiration dates are inclusive through the end of the final day and expire once the next day begins.
+- Expiration dates are inclusive through the end of the final day (23:59:59 Asia/Baghdad, UTC+3) and expire once the next day begins.
 
 ## Limits
 - Do not add a minimum order amount or multi-code stacking rules in this task (out of scope).
@@ -19,7 +19,7 @@ Dukkan orders use whole IQD integers. Currently, the app allows repeating a disc
 ## Acceptance Criteria
 - Applying the same code twice on the same order only applies the discount once.
 - A discount larger than the order total clamps the final total to `0` IQD (never negative).
-- On `2026-12-26` (before day end), the code is still valid; on `2026-12-27`, it is expired.
+- A code expiring on `2026-12-26` is still valid through `2026-12-26T23:59:59+03:00` (`Asia/Baghdad`) and is expired starting `2026-12-27T00:00:00+03:00`.
 
 ## Checks
 - Add and run `vitest` tests covering all three acceptance criteria (including end-of-day vs. next-day boundary).
