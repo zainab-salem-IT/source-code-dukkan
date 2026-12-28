@@ -13,8 +13,17 @@ export interface Discount {
 
 export class DiscountError extends Error {}
 
+const IRAQ_UTC_OFFSET_MS = 3 * 60 * 60 * 1000; // UTC+3, no daylight saving
+
+// Letter case does not matter: "eid10" and "EID10" are the same code.
+function normalizeCode(code: string): string {
+  return code.toUpperCase();
+}
+
 function findDiscount(code: string, catalog: Discount[]): Discount {
-  const discount = catalog.find((d) => d.code === code);
+  const discount = catalog.find(
+    (d) => normalizeCode(d.code) === normalizeCode(code)
+  );
   if (!discount) {
     throw new DiscountError(`Unknown discount code: ${code}`);
   }
@@ -23,12 +32,16 @@ function findDiscount(code: string, catalog: Discount[]): Discount {
 
 function isExpired(discount: Discount, today: Date): boolean {
   if (!discount.expiresAt) return false;
-  return discount.expiresAt < today.toISOString();
+  // Compare whole days in Iraq, so a code works until its last day ends there.
+  const todayInIraq = new Date(today.getTime() + IRAQ_UTC_OFFSET_MS)
+    .toISOString()
+    .slice(0, 10);
+  return discount.expiresAt < todayInIraq;
 }
 
 /**
- * Applies each code in the order the customer entered them.
- * Returns the new total in IQD.
+ * Applies each different code once, in the order the customer entered them.
+ * Returns the new total in IQD, never below 0.
  */
 export function applyDiscounts(
   totalIqd: number,
@@ -38,7 +51,7 @@ export function applyDiscounts(
 ): number {
   let total = totalIqd;
 
-  for (const code of codes) {
+  for (const code of new Set(codes.map(normalizeCode))) {
     const discount = findDiscount(code, catalog);
 
     if (isExpired(discount, today)) {
@@ -58,5 +71,5 @@ export function applyDiscounts(
     }
   }
 
-  return Math.round(total);
+  return Math.max(0, Math.round(total));
 }
